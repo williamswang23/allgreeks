@@ -26,7 +26,7 @@ class App {
       r: 0.04,
       q: 0.015,
       preset: "normal",
-      theme: "dark",
+      theme: "light",
       zlock: false,
       marketFlavor: false,
       kMin: -1.0,
@@ -69,6 +69,7 @@ class App {
     const isLight = this.state.theme === "light";
     document.body.classList.toggle("light", isLight);
     document.documentElement.dataset.theme = this.state.theme;
+    document.querySelector('meta[name="theme-color"]').content = isLight ? "#eef3f8" : "#0b1320";
   }
 
   /**
@@ -277,6 +278,7 @@ class App {
       if (sharedParams) {
         Object.assign(this.state, sharedParams);
         this.ui.syncFromState(this.state);
+        this._initTheme();
         this.errorHandler.showWarning("Loaded parameters from share link.", 2600);
       }
 

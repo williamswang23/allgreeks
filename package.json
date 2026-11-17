@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
@@ -14,6 +15,7 @@
     "wrangler": "^4.10.0"
   },
   "dependencies": {
+    "katex": "^0.19.1",
     "plotly.js-gl3d-dist-min": "^3.4.0"
   }
 }

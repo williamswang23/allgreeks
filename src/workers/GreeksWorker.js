@@ -92,7 +92,7 @@ class WorkerGreeksEngine {
   charm({ S, K, T, sigma, r, q }) {
     const { d1, d2, Tpos, sigma: boundedSigma } = this.model.computeD1D2(S, K, T, sigma, r, q);
     const sqrtT = Math.sqrt(Tpos);
-    const termA = -q * Math.exp(-q * Tpos) * WorkerMathUtils.cdf(d1);
+    const termA = q * Math.exp(-q * Tpos) * WorkerMathUtils.cdf(d1);
     const termB = -Math.exp(-q * Tpos) * WorkerMathUtils.pdf(d1) *
       ((2 * (r - q) * Tpos - d2 * boundedSigma * sqrtT) / (2 * Tpos * boundedSigma * sqrtT + 1e-300));
     return termA + termB;
@@ -121,7 +121,7 @@ class WorkerGreeksEngine {
     const { d1, d2, sigma: boundedSigma, Tpos } = this.model.computeD1D2(S, K, T, sigma, r, q);
     const vega = this.vega({ S, K, T: Tpos, sigma: boundedSigma, r, q });
     const sqrtT = Math.sqrt(Tpos);
-    const term = q + ((r - q) * d1 - d2) / (boundedSigma * sqrtT + 1e-300);
+    const term = q + (r - q) * d1 / (boundedSigma * sqrtT + 1e-300) - (1 + d1 * d2) / (2 * Tpos);
     return vega * term;
   }
 }

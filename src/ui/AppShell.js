@@ -2,6 +2,7 @@
 
 import "../styles/main.css";
 import logoPath from "../../assets/WWR_logo_reverse_white_transparent.png";
+import { buildFormulaReferenceMarkup, bindFormulaReference } from "./FormulaReference.js";
 import {
   HERO_FACTS,
   INFO_CARDS,
@@ -176,8 +177,8 @@ export function renderAppShell(root) {
                     <span>Theme</span>
                   </span>
                   <select class="select-input" id="theme">
-                    <option value="dark" selected>Dark</option>
-                    <option value="light">Light</option>
+                    <option value="light" selected>Light</option>
+                    <option value="dark">Dark</option>
                   </select>
                 </label>
 
@@ -236,6 +237,7 @@ export function renderAppShell(root) {
                   <div class="hero-actions">
                     <button type="button" class="primary-link" data-view="level1">Open Level 1</button>
                     <button type="button" class="secondary-link" data-view="level2">Open Level 2</button>
+                    <button type="button" class="secondary-link" id="open-formula-reference">Formula reference ↓</button>
                   </div>
                 </div>
                 <div class="hero-facts">
@@ -249,6 +251,8 @@ export function renderAppShell(root) {
                   ).join("")}
                 </div>
               </section>
+
+              ${buildFormulaReferenceMarkup()}
 
               <section class="info-grid">
                 ${INFO_CARDS.map(
@@ -332,4 +336,5 @@ export function renderAppShell(root) {
       </div>
     </div>
   `;
+  bindFormulaReference(root);
 }

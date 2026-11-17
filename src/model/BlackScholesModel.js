@@ -82,7 +82,7 @@ export class GreeksEngine {
     return term1 + term2 + term3;
   }
 
-  /** Vanna = ∂²C/(∂S∂σ) = ∂Delta/∂σ = e^{-qT} φ(d1) sqrt(T) * (1 - d1/(σ\sqrt{T}))? 采用常见解析式 */
+  /** Vanna = ∂²C/(∂S∂σ) = -e^{-qT} φ(d1) d2/σ */
   vanna({ S, K, T, sigma, r, q }) {
     const { d1, Tpos, sig } = this.m.computeD1D2(S, K, T, sigma, r, q);
     const sqrtT = Math.sqrt(Tpos);
@@ -91,10 +91,10 @@ export class GreeksEngine {
 
   /** Charm (call) = ∂Delta/∂t （按年） */
   charmCall({ S, K, T, sigma, r, q }) {
-    // 常见解析：Charm = -q e^{-qT} N(d1) - e^{-qT} φ(d1) * (2(r-q)T - d2 σ \sqrt{T}) / (2 T σ \sqrt{T})
+    // T 为剩余期限，日历时间导数为 -∂/∂T，股息项因此为正。
     const { d1, d2, Tpos, sig } = this.m.computeD1D2(S, K, T, sigma, r, q);
     const sqrtT = Math.sqrt(Tpos);
-    const termA = -q * Math.exp(-q * Tpos) * MathUtils.cdf(d1);
+    const termA = q * Math.exp(-q * Tpos) * MathUtils.cdf(d1);
     const termB = -Math.exp(-q * Tpos) * MathUtils.pdf(d1) * ((2 * (r - q) * Tpos - d2 * sig * sqrtT) / (2 * Tpos * sig * sqrtT + 1e-300));
     return termA + termB;
   }
@@ -121,12 +121,12 @@ export class GreeksEngine {
     return gamma * (d1 * d2 - 1) / (sig + 1e-300);
   }
 
-  /** Veta = ∂Vega/∂t = Vega * [q + ((r-q)*d1 - d2)/(σ√T)] */
+  /** Veta = -∂Vega/∂T = Vega * [q + (r-q)d1/(σ√T) - (1+d1*d2)/(2T)] */
   veta({ S, K, T, sigma, r, q }) {
     const { d1, d2, Tpos, sig } = this.m.computeD1D2(S, K, T, sigma, r, q);
     const vega = this.vega({ S, K, T: Tpos, sigma: sig, r, q });
     const sqrtT = Math.sqrt(Tpos);
-    const term = q + ((r - q) * d1 - d2) / (sig * sqrtT + 1e-300);
+    const term = q + (r - q) * d1 / (sig * sqrtT + 1e-300) - (1 + d1 * d2) / (2 * Tpos);
     return vega * term;
   }
 }

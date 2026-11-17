@@ -57,6 +57,18 @@ npm run build
 npm run preview
 ```
 
+## Formula Reference
+
+The Overview includes a BSM formula card with tabs for the pricing foundations and all ten Level 1 / Level 2 Greeks, plus a complete symbol legend. KaTeX and its mathematical fonts are bundled locally. Keyboard arrows, Home and End navigate the tabs. The site opens in the light theme; dark mode remains available under Controls → Theme.
+
+- `T` denotes remaining maturity in years. Theta, Charm and Veta use calendar-time derivatives (`∂/∂t = −∂/∂T`).
+- Volatility derivatives use decimal units; one percentage point is `0.01`.
+- The board levels are UI groups, not derivative orders: Gamma is second order; Speed and Zomma are third order.
+- The existing surface grid evaluates the BSM input `S` at `F(T)` for each tenor. The reference states this convention and distinguishes partial Greeks from slopes along the grid and smile-adjusted total derivatives.
+- Charm's dividend term and Veta's time derivative are corrected consistently in the main-thread and Worker engines.
+
+Run `npm test` to check all ten Greeks against finite differences across moneyness, tenor and dividend yields, Worker consistency, formula coverage and mathematical rendering.
+
 ## Manual Cloudflare Pages Deploy
 
 ```bash
