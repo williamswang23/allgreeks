@@ -646,6 +646,21 @@ body.light .hero-fact {
   background: var(--color-bg-secondary);
 }
 
+.formula-entry--wrap {
+  grid-column: 1 / -1;
+  scroll-margin-top: 24px;
+}
+
+.formula-entry--wrap .katex-newline + .katex-base {
+  margin-inline-start: 2.8em;
+}
+
+@media (min-width: 1500px) {
+  .formula-entry--wrap {
+    grid-column: auto;
+  }
+}
+
 .formula-entry__heading {
   display: flex;
   flex-wrap: wrap;
@@ -1150,6 +1165,10 @@ body.light .toast--warning {
 
   .formula-entry {
     padding: 16px;
+  }
+
+  .formula-entry--wrap .katex-newline + .katex-base {
+    margin-inline-start: 0;
   }
 
   .formula-equation {

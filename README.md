@@ -61,6 +61,7 @@ npm run preview
 
 The Overview includes a BSM formula card with tabs for the pricing foundations and all ten Level 1 / Level 2 Greeks, plus a complete symbol legend. KaTeX and its mathematical fonts are bundled locally. Keyboard arrows, Home and End navigate the tabs. The site opens in the light theme; dark mode remains available under Controls → Theme.
 
+- BSM foundations shows the same call price change in Greek notation and with each BSM coefficient substituted. Both forms use the starting inputs and include the effect of rate and dividend yield changes. The residual `R` reconciles the selected Taylor terms to the exact repricing. [Open the price-change formulas](https://allgreeks.williamswang.win/#formula-price-change).
 - `T` denotes remaining maturity in years. Theta, Charm and Veta use calendar-time derivatives (`∂/∂t = −∂/∂T`).
 - Volatility derivatives use decimal units; one percentage point is `0.01`.
 - The board levels are UI groups, not derivative orders: Gamma is second order; Speed and Zomma are third order.

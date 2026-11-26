@@ -81,6 +81,26 @@ test("formula reference covers every surface in the correct board group", () => 
   assert.equal(new Set(entries.map((entry) => entry.id)).size, entries.length);
 });
 
+test("the two price-change formulas pair the same input moves in BSM foundations", () => {
+  const foundations = FORMULA_GROUPS.find((group) => group.id === "bsm");
+  const greek = foundations.entries.find((entry) => entry.id === "price-change").formula;
+  const expanded = foundations.entries.find((entry) => entry.id === "price-change-expanded").formula;
+  const moves = (formula) => [...formula.matchAll(/\\Delta\s*(S|\\sigma|t|r|q)(?:\)\^(\d))?/g)]
+    .map(([, input, power]) => power ? `${input}^${power}` : input);
+  assert.deepEqual(moves(greek), ["S", "S^2", "S^3", "\\sigma", "\\sigma^2", "t", "r", "q",
+    "S", "\\sigma", "S^2", "\\sigma", "S", "t", "\\sigma", "t"]);
+  assert.deepEqual(moves(expanded), moves(greek));
+  for (const formula of [greek, expanded]) {
+    assert.match(formula, /\\Delta P\s*=/);
+    assert.match(formula, /\+ R\s*$/);
+  }
+  const coefficients = [String.raw`\Delta\,`, String.raw`\tfrac12\Gamma`, String.raw`\tfrac16\mathrm{Speed}`,
+    String.raw`\nu`, String.raw`\tfrac12\mathrm{Vomma}`, String.raw`\Theta`, String.raw`\rho_r`, String.raw`\rho_q`,
+    String.raw`\mathrm{Vanna}`, String.raw`\tfrac12\mathrm{Zomma}`, String.raw`\mathrm{Charm}`, String.raw`\mathrm{Veta}`];
+  for (const coefficient of coefficients) assert.ok(greek.includes(coefficient), coefficient);
+  assert.doesNotMatch(expanded, /\\(?:Gamma|Theta|nu|mathrm)\b|\\rho_|\\Delta\\,/);
+});
+
 test("all formulas, derivative definitions and legend symbols render with accessible math", () => {
   const expressions = [
     ...FORMULA_GROUPS.flatMap((group) => group.entries.flatMap((entry) =>

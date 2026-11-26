@@ -118,7 +118,7 @@ export class SnapshotManager {
   parseShareLink() {
     try {
       const hash = window.location.hash.slice(1);
-      if (!hash) return null;
+      if (!hash || document.getElementById(hash)) return null;
       
       const compressed = JSON.parse(atob(hash));
       return this.decompressParams(compressed);

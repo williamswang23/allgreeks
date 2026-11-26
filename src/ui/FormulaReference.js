@@ -39,10 +39,10 @@ export function buildFormulaReferenceMarkup() {
           <p class="formula-panel__intro">${group.description}</p>
           <div class="formula-grid">
             ${group.entries.map((entry) => `
-              <article class="formula-entry" data-formula-id="${entry.id}">
+              <article id="formula-${entry.id}" class="formula-entry${entry.wrap ? " formula-entry--wrap" : ""}" data-formula-id="${entry.id}">
                 <div class="formula-entry__heading"><h3>${entry.name}</h3><span>${entry.badge}</span></div>
                 ${entry.definition ? `<div class="formula-definition">${math(entry.definition)}</div>` : ""}
-                <div class="formula-equation" tabindex="0" role="region" aria-label="${entry.name} formula">${math(entry.formula, true)}</div>
+                <div class="formula-equation" tabindex="0" role="region" aria-label="${entry.name} formula">${math(entry.formula, !entry.wrap)}</div>
                 <p>${entry.note}</p>
               </article>
             `).join("")}
