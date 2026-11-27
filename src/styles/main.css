@@ -655,10 +655,29 @@ body.light .hero-fact {
   margin-inline-start: 2.8em;
 }
 
-@media (min-width: 1500px) {
-  .formula-entry--wrap {
-    grid-column: auto;
-  }
+.formula-pair {
+  display: grid;
+  gap: 14px 24px;
+  margin: 16px 0;
+}
+
+.formula-entry--wrap .formula-pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr));
+}
+
+.formula-side {
+  min-width: 0;
+}
+
+.formula-side h4 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.formula-side .formula-equation {
+  padding: 6px 1px;
 }
 
 .formula-entry__heading {

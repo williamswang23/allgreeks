@@ -14,6 +14,21 @@ function math(expression, displayMode = false) {
   });
 }
 
+function equationRegion(label, expression, displayMode) {
+  return `<div class="formula-equation" tabindex="0" role="region" aria-label="${label} formula">${math(expression, displayMode)}</div>`;
+}
+
+function entryEquations(entry) {
+  if (!entry.bySide) return equationRegion(entry.name, entry.formula, true);
+  return `<div class="formula-pair">${Object.entries(entry.bySide).map(([side, expression]) => {
+    const label = side === "call" ? "Call" : "Put";
+    return `<div class="formula-side" data-side="${side}">
+      <h4>${label}</h4>
+      ${equationRegion(`${label} ${entry.name}`, String.raw`\displaystyle ${expression}`, false)}
+    </div>`;
+  }).join("")}</div>`;
+}
+
 /** Build an accessible reference for every plotted Greek. */
 export function buildFormulaReferenceMarkup() {
   return `
@@ -22,7 +37,7 @@ export function buildFormulaReferenceMarkup() {
         <div>
           <span class="eyebrow">Analytical reference</span>
           <h2 id="formula-title">The mathematics behind the surfaces.</h2>
-          <p>Black–Scholes–Merton · European calls · Continuous dividends</p>
+          <p>Black–Scholes–Merton · European calls and puts · Continuous dividends</p>
         </div>
         <span class="formula-card__seal" aria-hidden="true">${math(String.raw`\partial`)}</span>
       </div>
@@ -42,8 +57,8 @@ export function buildFormulaReferenceMarkup() {
               <article id="formula-${entry.id}" class="formula-entry${entry.wrap ? " formula-entry--wrap" : ""}" data-formula-id="${entry.id}">
                 <div class="formula-entry__heading"><h3>${entry.name}</h3><span>${entry.badge}</span></div>
                 ${entry.definition ? `<div class="formula-definition">${math(entry.definition)}</div>` : ""}
-                <div class="formula-equation" tabindex="0" role="region" aria-label="${entry.name} formula">${math(entry.formula, !entry.wrap)}</div>
-                <p>${entry.note}</p>
+                ${entryEquations(entry)}
+                <p>${entry.shared ? "<strong>Same formula for calls and puts.</strong> " : ""}${entry.note}</p>
               </article>
             `).join("")}
           </div>
@@ -64,7 +79,8 @@ export function buildFormulaReferenceMarkup() {
         <p><strong>Time & units.</strong> ${math(String.raw`\partial/\partial t = -\partial/\partial T`)}.
           Theta, Charm and Veta use calendar-time decay per year. Divide by 365 for a one-calendar-day approximation.
           A volatility percentage point is 0.01: multiply by 0.01 for each volatility derivative (0.0001 for Vomma).</p>
-        <p><strong>Reading the surfaces.</strong> These are BSM partial derivatives with fixed strike and other inputs.
+        <p><strong>Reading the surfaces.</strong> The Delta, Theta and Charm plots use the call formulas. The other seven plots apply to both options.
+          These are BSM partial derivatives with fixed strike and other inputs.
           SVI supplies a volatility input at each grid point; the formulas do not include derivatives of the smile.
           The current board uses ${math(String.raw`S=F(T)`)} as its BSM input on each tenor slice, with
           ${math(String.raw`K=F(T)e^k`)}. A slope along the plotted grid is not itself one of these Greeks.</p>

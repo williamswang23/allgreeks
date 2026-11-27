@@ -74,41 +74,81 @@ for (const [name, method] of Object.entries(methods)) {
 
 test("formula reference covers every surface in the correct board group", () => {
   for (const group of FORMULA_GROUPS.filter((item) => item.id !== "bsm")) {
-    assert.deepEqual(group.entries.map((entry) => entry.id),
-      ALL_SURFACE_SPECS.filter((spec) => spec.group === group.id).map((spec) => spec.id));
+    const expected = ALL_SURFACE_SPECS.filter((spec) => spec.group === group.id).map((spec) => spec.id);
+    if (group.id === "level1") expected.push("rate-rho", "dividend-rho");
+    assert.deepEqual(group.entries.map((entry) => entry.id), expected);
   }
   const entries = FORMULA_GROUPS.flatMap((group) => group.entries);
   assert.equal(new Set(entries.map((entry) => entry.id)).size, entries.length);
 });
 
-test("the two price-change formulas pair the same input moves in BSM foundations", () => {
-  const foundations = FORMULA_GROUPS.find((group) => group.id === "bsm");
-  const greek = foundations.entries.find((entry) => entry.id === "price-change").formula;
-  const expanded = foundations.entries.find((entry) => entry.id === "price-change-expanded").formula;
+const entriesById = new Map(FORMULA_GROUPS.flatMap((group) => group.entries.map((entry) => [entry.id, entry])));
+
+test("only side-dependent Greeks show separate call and put expressions", () => {
+  const greeks = FORMULA_GROUPS.filter((group) => group.id !== "bsm").flatMap((group) => group.entries);
+  assert.deepEqual(greeks.filter((entry) => entry.shared).map((entry) => entry.id),
+    ["gamma", "vega", "vanna", "vomma", "speed", "zomma", "veta"]);
+  assert.deepEqual(greeks.filter((entry) => entry.bySide).map((entry) => entry.id),
+    ["delta", "theta", "rate-rho", "dividend-rho", "charm"]);
+  for (const entry of greeks) {
+    if (entry.shared) {
+      assert.ok(entry.formula && !entry.bySide, entry.id);
+    } else {
+      assert.deepEqual(Object.keys(entry.bySide), ["call", "put"]);
+      assert.notEqual(entry.bySide.call, entry.bySide.put);
+      assert.equal(entry.formula, undefined);
+    }
+  }
+});
+
+test("put formulas use the complementary tails with the carry signs from put–call parity", () => {
+  const rhs = (id, side) => entriesById.get(id).bySide[side].split(" = ")[1].replaceAll(" ", "");
+  const asset = "e^{-qT}N(-d_1)";
+  const strike = "e^{-rT}N(-d_2)";
+  assert.equal(rhs("call", "put"), `K${strike}-S${asset}`);
+  assert.equal(rhs("delta", "put"), `-${asset}`);
+  assert.equal(rhs("rate-rho", "put"), `-KT${strike}`);
+  assert.equal(rhs("dividend-rho", "put"), `ST${asset}`);
+  assert.equal(rhs("theta", "put"), rhs("theta", "call")
+    .replace("+qSe^{-qT}N(d_1)", `-qS${asset}`).replace("-rKe^{-rT}N(d_2)", `+rK${strike}`));
+  assert.equal(rhs("charm", "put"), rhs("charm", "call").replace("qe^{-qT}N(d_1)", `-q${asset}`));
+});
+
+test("call and put decompositions include the same Taylor terms with the correct side's coefficients", () => {
   const moves = (formula) => [...formula.matchAll(/\\Delta\s*(S|\\sigma|t|r|q)(?:\)\^(\d))?/g)]
     .map(([, input, power]) => power ? `${input}^${power}` : input);
-  assert.deepEqual(moves(greek), ["S", "S^2", "S^3", "\\sigma", "\\sigma^2", "t", "r", "q",
-    "S", "\\sigma", "S^2", "\\sigma", "S", "t", "\\sigma", "t"]);
-  assert.deepEqual(moves(expanded), moves(greek));
-  for (const formula of [greek, expanded]) {
-    assert.match(formula, /\\Delta P\s*=/);
-    assert.match(formula, /\+ R\s*$/);
+  const expectedMoves = ["S", "S^2", "S^3", "\\sigma", "\\sigma^2", "t", "r", "q",
+    "S", "\\sigma", "S^2", "\\sigma", "S", "t", "\\sigma", "t"];
+  const shared = [String.raw`\tfrac12\Gamma`, String.raw`\tfrac16\mathrm{Speed}`, String.raw`\nu`,
+    String.raw`\tfrac12\mathrm{Vomma}`, String.raw`\mathrm{Vanna}`, String.raw`\tfrac12\mathrm{Zomma}`, String.raw`\mathrm{Veta}`];
+  for (const [side, symbol] of [["call", "C"], ["put", "P"]]) {
+    const greek = entriesById.get("price-change").bySide[side];
+    const expanded = entriesById.get("price-change-expanded").bySide[side];
+    for (const formula of [greek, expanded]) {
+      assert.deepEqual(moves(formula), expectedMoves);
+      assert.ok(formula.startsWith(String.raw`\Delta ${symbol} =`));
+      assert.ok(formula.endsWith(`+ R_${symbol}`));
+    }
+    for (const coefficient of shared) assert.ok(greek.includes(coefficient), coefficient);
+    for (const id of ["delta", "theta", "rate-rho", "dividend-rho", "charm"]) {
+      const [name, coefficient] = entriesById.get(id).bySide[side].split(" = ");
+      assert.ok(greek.includes(name), name);
+      assert.ok(expanded.includes(coefficient), `${side} ${id}`);
+    }
+    assert.doesNotMatch(expanded, /\\(?:Gamma|Theta|nu|mathrm)\b|\\rho_|\\Delta_/);
   }
-  const coefficients = [String.raw`\Delta\,`, String.raw`\tfrac12\Gamma`, String.raw`\tfrac16\mathrm{Speed}`,
-    String.raw`\nu`, String.raw`\tfrac12\mathrm{Vomma}`, String.raw`\Theta`, String.raw`\rho_r`, String.raw`\rho_q`,
-    String.raw`\mathrm{Vanna}`, String.raw`\tfrac12\mathrm{Zomma}`, String.raw`\mathrm{Charm}`, String.raw`\mathrm{Veta}`];
-  for (const coefficient of coefficients) assert.ok(greek.includes(coefficient), coefficient);
-  assert.doesNotMatch(expanded, /\\(?:Gamma|Theta|nu|mathrm)\b|\\rho_|\\Delta\\,/);
 });
 
 test("all formulas, derivative definitions and legend symbols render with accessible math", () => {
   const expressions = [
-    ...FORMULA_GROUPS.flatMap((group) => group.entries.flatMap((entry) =>
-      [entry.formula, entry.definition].filter(Boolean))),
-    ...FORMULA_SYMBOLS.map(([symbol]) => symbol),
+    ...[...entriesById.values()].flatMap((entry) => [
+      [entry.formula, true], [entry.definition, false],
+      ...Object.values(entry.bySide ?? {}).map((formula) => [String.raw`\displaystyle ${formula}`, false]),
+    ]).filter(([formula]) => formula),
+    ...FORMULA_SYMBOLS.map(([symbol]) => [symbol, false]),
   ];
-  for (const expression of expressions) {
-    const html = katex.renderToString(expression, { throwOnError: true, strict: "error", trust: false });
+  for (const [expression, displayMode] of expressions) {
+    const html = katex.renderToString(expression, { displayMode, throwOnError: true, strict: "error", trust: false });
     assert.match(html, /class="katex"/);
     assert.match(html, /<math/);
     assert.doesNotMatch(html, /katex-error/);
